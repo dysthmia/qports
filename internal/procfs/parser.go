@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/dysthmia/qports.git/internal/ports"
+	"github.com/dysthmia/qports.git/internal/model"
 )
 
 type Parser struct {
@@ -24,22 +24,36 @@ var sources = []SocketSource{
 	{Protocol: "udp6", Path: "/proc/net/udp6"},
 }
 
-func (p *Parser) GetAllListeningSockets() (map[string][]ports.Socket, error) {
-	res := make(map[string][]ports.Socket)
-
-	var err error
+func (p *Parser) GetAllListeningSockets() ([]model.Socket, error) {
+	res := make([]model.Socket, 0)
 
 	for _, source := range sources {
-		res[source.Protocol], err = p.readFile(source)
+		sockets, err := p.readFile(source)
 		if err != nil {
 			return nil, err
+		}
+
+		for _, socket := range sockets {
+			switch source.Protocol {
+			case "tcp", "tcp6":
+				if socket.State != "LISTEN" {
+					continue
+				}
+			case "udp", "udp6":
+				if socket.State != "CLOSE" {
+					continue
+				}
+				socket.State = "UNCONN"
+			}
+
+			res = append(res, socket)
 		}
 	}
 
 	return res, nil
 }
 
-func (p *Parser) readFile(source SocketSource) ([]ports.Socket, error) {
+func (p *Parser) readFile(source SocketSource) ([]model.Socket, error) {
 	file, err := os.Open(source.Path)
 	if err != nil {
 		return nil, fmt.Errorf("can't read file %q : %w", source.Path, err)
@@ -54,13 +68,13 @@ func (p *Parser) readFile(source SocketSource) ([]ports.Socket, error) {
 	return sockets, nil
 }
 
-func parseSockets(r io.Reader, protocol string) ([]ports.Socket, error) {
+func parseSockets(r io.Reader, protocol string) ([]model.Socket, error) {
 	scanner := bufio.NewScanner(r)
 	scanner.Scan() // Пропускаем заголовок
 
 	scanLine := 1
 
-	sockets := make([]ports.Socket, 0)
+	sockets := make([]model.Socket, 0)
 	for scanner.Scan() {
 		line := scanner.Text()
 		scanLine++
@@ -72,18 +86,6 @@ func parseSockets(r io.Reader, protocol string) ([]ports.Socket, error) {
 		}
 
 		socket.Protocol = protocol
-
-		switch protocol {
-		case "tcp", "tcp6":
-			if socket.State != "LISTEN" {
-				continue
-			}
-		case "udp", "udp6":
-			if socket.State != "CLOSE" {
-				continue
-			}
-			socket.State = "UNCONN"
-		}
 
 		sockets = append(sockets, socket)
 	}

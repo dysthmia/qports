@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dysthmia/qports.git/internal/ports"
+	"github.com/dysthmia/qports.git/internal/model"
 )
 
 func decodeIPv4(raw string) (netip.Addr, error) {
@@ -74,22 +74,22 @@ func parseLocalAddress(raw string) (netip.AddrPort, error) {
 	return netip.AddrPortFrom(addr, value), nil
 }
 
-func parseSocketLine(line string) (ports.Socket, error) {
+func parseSocketLine(line string) (model.Socket, error) {
 	columns := strings.Fields(line)
 	if len(columns) < 10 {
-		return ports.Socket{}, fmt.Errorf("invalid socket format")
+		return model.Socket{}, fmt.Errorf("invalid socket format")
 	}
 	addr, err := parseLocalAddress(columns[1])
 	if err != nil {
-		return ports.Socket{}, fmt.Errorf("local address: %w", err)
+		return model.Socket{}, fmt.Errorf("local address: %w", err)
 	}
 	uid, err := strconv.ParseUint(columns[7], 10, 32)
 	if err != nil {
-		return ports.Socket{}, fmt.Errorf("parse uid: %w", err)
+		return model.Socket{}, fmt.Errorf("parse uid: %w", err)
 	}
 	inode, err := strconv.ParseUint(columns[9], 10, 64)
 	if err != nil {
-		return ports.Socket{}, fmt.Errorf("parse inode: %w", err)
+		return model.Socket{}, fmt.Errorf("parse inode: %w", err)
 	}
 	states := map[string]string{
 		"01": "ESTABLISHED", "02": "SYN_SENT", "03": "SYN_RECV",
@@ -101,7 +101,7 @@ func parseSocketLine(line string) (ports.Socket, error) {
 	if !ok {
 		state = "UNKNOWN"
 	}
-	return ports.Socket{
+	return model.Socket{
 		LocalAddr: addr,
 		State:     state,
 		Inode:     inode,

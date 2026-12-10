@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dysthmia/qports.git/internal/ports"
+	"github.com/dysthmia/qports.git/internal/model"
 )
 
 const (
@@ -33,35 +33,35 @@ func listPIDs() ([]int, error) {
 	return res, nil
 }
 
-func readProcess(pid int) (ports.Process, error) {
+func readProcess(pid int) (model.Process, error) {
 	base := fmt.Sprintf("/proc/%d", pid)
 
 	name, err := readProcessFile(base + "/comm")
 	if err != nil {
-		return ports.Process{}, err
+		return model.Process{}, err
 	}
 
 	executable, err := os.Readlink(base + "/exe")
 	if err != nil {
-		return ports.Process{}, fmt.Errorf("can't read executable: %w", err)
+		return model.Process{}, fmt.Errorf("can't read executable: %w", err)
 	}
 
 	cmdline, err := readProcessFile(base + "/cmdline")
 	if err != nil {
-		return ports.Process{}, err
+		return model.Process{}, err
 	}
 
 	stat, err := readProcessFile(base + "/stat")
 	if err != nil {
-		return ports.Process{}, err
+		return model.Process{}, err
 	}
 
 	startTime, err := parseStartTime(stat)
 	if err != nil {
-		return ports.Process{}, fmt.Errorf("can't parse start time: %w", err)
+		return model.Process{}, fmt.Errorf("can't parse start time: %w", err)
 	}
 
-	return ports.Process{
+	return model.Process{
 		PID:        pid,
 		Name:       strings.TrimSuffix(name, "\n"),
 		Executable: executable,
@@ -94,8 +94,8 @@ func readProcessInodes(pid int) ([]uint64, error) {
 	return inodes, nil
 }
 
-func buildProcessIndex() (map[uint64][]ports.Process, error) {
-	index := make(map[uint64][]ports.Process)
+func BuildProcessIndex() (map[uint64][]model.Process, error) {
+	index := make(map[uint64][]model.Process)
 
 	pids, err := listPIDs()
 	if err != nil {
