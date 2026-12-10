@@ -5,106 +5,92 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strconv"
-	"strings"
 
 	"github.com/dysthmia/qports.git/internal/ports"
 )
 
-type parser struct {
-	process  ports.Process
-	protocol string
-	ipv6     bool
+type Parser struct {
 }
 
-func NewParser(
-	process ports.Process,
-	protocol string,
-	ipv6 bool,
-) *parser {
-	return &parser{
-		process:  process,
-		protocol: protocol,
-		ipv6:     ipv6,
-	}
+type SocketSource struct {
+	Protocol string
+	Path     string
 }
 
-func (p *parser) FindSockets() ([]ports.Socket, error) {
-	if p.protocol != "tcp" && p.protocol != "udp" {
-		return nil, fmt.Errorf("unsupported 'protocol' %q", p.protocol)
+var sources = []SocketSource{
+	{Protocol: "tcp", Path: "/proc/net/tcp"},
+	{Protocol: "tcp6", Path: "/proc/net/tcp6"},
+	{Protocol: "udp", Path: "/proc/net/udp"},
+	{Protocol: "udp6", Path: "/proc/net/udp6"},
+}
+
+func (p *Parser) GetAllListeningSockets() (map[string][]ports.Socket, error) {
+	res := make(map[string][]ports.Socket)
+
+	var err error
+
+	for _, source := range sources {
+		res[source.Protocol], err = p.readFile(source)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	inodes, err := p.getInodes()
-	if err != nil {
-		return nil, fmt.Errorf("can't get 'Inodes': %w", err)
-	}
+	return res, nil
+}
 
-	name := p.protocol
-	if p.ipv6 {
-		name += "6"
-	}
-	file, err := os.Open("/proc/net/" + name)
+func (p *Parser) readFile(source SocketSource) ([]ports.Socket, error) {
+	file, err := os.Open(source.Path)
 	if err != nil {
-		return nil, fmt.Errorf("open %s sockets: %w", name, err)
+		return nil, fmt.Errorf("can't read file %q : %w", source.Path, err)
 	}
 	defer file.Close()
 
-	return p.parseSockets(file, inodes)
-}
-
-func (p *parser) getInodes() ([]uint64, error) {
-	path := fmt.Sprintf("/proc/%d/fd", p.process.PID)
-	entries, err := os.ReadDir(path)
+	sockets, err := parseSockets(file, source.Protocol)
 	if err != nil {
-		return nil, fmt.Errorf("read fd directory: %w", err)
+		return nil, fmt.Errorf("can't parse sockets %w", err)
 	}
 
-	inodes := make([]uint64, 0)
-	for _, entry := range entries {
-		target, err := os.Readlink(path + "/" + entry.Name())
-		if err != nil {
-			continue
-		}
-		var inode uint64
-		if _, err := fmt.Sscanf(target, "socket:[%d]", &inode); err == nil {
-			inodes = append(inodes, inode)
-		}
-	}
-	return inodes, nil
+	return sockets, nil
 }
 
-func (p *parser) parseSockets(
-	reader io.Reader,
-	inodes []uint64,
-) ([]ports.Socket, error) {
-	set := make(map[string]struct{}, len(inodes))
-	for _, inode := range inodes {
-		set[strconv.FormatUint(inode, 10)] = struct{}{}
-	}
+func parseSockets(r io.Reader, protocol string) ([]ports.Socket, error) {
+	scanner := bufio.NewScanner(r)
+	scanner.Scan() // Пропускаем заголовок
 
-	result := make([]ports.Socket, 0)
-	scanner := bufio.NewScanner(reader)
+	scanLine := 1
+
+	sockets := make([]ports.Socket, 0)
 	for scanner.Scan() {
 		line := scanner.Text()
-		columns := strings.Fields(line)
-		if len(columns) < 10 {
-			continue
-		}
-		if _, exists := set[columns[9]]; !exists {
-			continue
-		}
+		scanLine++
+
 		socket, err := parseSocketLine(line)
 		if err != nil {
-			return nil, fmt.Errorf("parse socket: %w", err)
+			fmt.Println("can't parse socket at line %d: %w", scanLine, err)
+			continue
 		}
-		socket.Protocol = p.protocol
-		if p.protocol == "udp" {
-			socket.State = "UDP"
+
+		socket.Protocol = protocol
+
+		switch protocol {
+		case "tcp", "tcp6":
+			if socket.State != "LISTEN" {
+				continue
+			}
+		case "udp", "udp6":
+			if socket.State != "CLOSE" {
+				continue
+			}
+			socket.State = "UNCONN"
 		}
-		result = append(result, socket)
+
+		sockets = append(sockets, socket)
 	}
+
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("scan sockets: %w", err)
 	}
-	return result, nil
+
+	return sockets, nil
 }
