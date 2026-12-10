@@ -29,19 +29,19 @@ func main() {
 
 func handleConnection(conn net.Conn) {
 	defer conn.Close()
-	// client_adr := conn.RemoteAddr()
-	// conn.Write([]byte(client_adr.String()))
+
 	for {
 		buf := make([]byte, 1024)
+
 		_, err := conn.Read(buf)
 		if err != nil {
-			fmt.Println("cant read from connection: %w", err)
+			fmt.Println("cant read from connection:", err)
 			break
 		}
 
 		_, err = conn.Write(buf)
 		if err != nil {
-			fmt.Println("cant write to connection: %w", err)
+			fmt.Println("cant write to connection:", err)
 			break
 		}
 	}
