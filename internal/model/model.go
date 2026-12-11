@@ -3,22 +3,22 @@ package model
 import "net/netip"
 
 type Entry struct {
-	Socket    Socket
-	Processes []Process
+	Socket    Socket    `json:"socket"`
+	Processes []Process `json:"processes"`
 }
 
 type Socket struct {
-	Protocol  string
-	LocalAddr netip.AddrPort
-	State     string
-	Inode     uint64
-	UID       uint32
+	Protocol  string         `json:"protocol"`
+	LocalAddr netip.AddrPort `json:"local_addr"`
+	State     string         `json:"state"`
+	Inode     uint64         `json:"inode"`
+	UID       uint32         `json:"uid"`
 }
 
 type Process struct {
-	PID        int
-	Name       string
-	Executable string
-	Command    []string
-	StartTime  uint64
+	PID        int      `json:"pid"`
+	Name       string   `json:"name"`
+	Executable string   `json:"executable"`
+	Command    []string `json:"command"`
+	StartTime  uint64   `json:"start_time"`
 }

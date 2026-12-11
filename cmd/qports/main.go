@@ -1,21 +1,22 @@
 package main
 
-func main() {
-	// process := ports.Process{
-	// 	PID:        11568,
-	// 	Name:       "main",
-	// 	Executable: "file.txt",
-	// }
+import (
+	"fmt"
+	"os"
 
-	// parser := procfs.NewParser(process, "tcp", false)
-	// parser.FindSockets()
-	//
-	// 	var parser procfs.Parser
-	// 	sockets, err := parser.GetAllListeningSockets()
-	// 	if err != nil {
-	// 		fmt.Println(err)
-	// 	}
-	//
-	// 	fmt.Println(sockets)
-	//
+	"github.com/dysthmia/qports.git/internal/output"
+	"github.com/dysthmia/qports.git/internal/ports"
+)
+
+func main() {
+	entries, err := ports.List()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	if err := output.WriteJSON(os.Stdout, entries); err != nil {
+		fmt.Println(err)
+		return
+	}
 }
