@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dysthmia/qports.git/internal/model"
+	"github.com/dysthmia/qports.git/internal/ports/model"
 )
 
 const (
@@ -74,7 +74,7 @@ func readProcessInodes(pid int) ([]uint64, error) {
 	path := fmt.Sprintf("/proc/%d/fd", pid)
 	entries, err := os.ReadDir(path)
 	if err != nil {
-		return nil, fmt.Errorf("can't read dir %q : %w", err)
+		return nil, fmt.Errorf("can't read dir %q : %w", path, err)
 	}
 
 	inodes := make([]uint64, 0)

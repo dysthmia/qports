@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/dysthmia/qports.git/internal/model"
+	"github.com/dysthmia/qports.git/internal/ports/model"
 )
 
 type Parser struct {

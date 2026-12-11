@@ -1,11 +1,11 @@
-package ports
+package service
 
 import (
 	"fmt"
 	"sort"
 
-	"github.com/dysthmia/qports.git/internal/model"
-	"github.com/dysthmia/qports.git/internal/procfs"
+	"github.com/dysthmia/qports.git/internal/ports/model"
+	"github.com/dysthmia/qports.git/internal/ports/procfs"
 )
 
 type ProcessProtocol string
