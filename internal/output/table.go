@@ -10,28 +10,24 @@ import (
 )
 
 func WriteTable(r io.Writer, entries []model.Entry, containers []docker.Container) error {
+	if err := WriteSystemTable(r, entries); err != nil {
+		return err
+	}
+	fmt.Fprintln(r, " ")
+	if err := WriteDockerTable(r, containers); err != nil {
+		return err
+	}
+	return nil
+}
+
+func WriteDockerTable(
+	r io.Writer,
+	containers []docker.Container,
+) error {
 	w := tabwriter.NewWriter(r, 0, 0, 3, ' ', 0)
 
-	fmt.Fprint(w, "SYSTEM\n")
-	fmt.Fprintln(w, "PORT\tPROTOCOL\tPID\tPROCESS\tADDRESS")
-
-	for _, entry := range entries {
-		for _, process := range entry.Processes {
-			fmt.Fprintf(
-				w, "%d\t%s\t%d\t%s\t%s\n",
-				entry.Socket.LocalAddr.Port(),
-				entry.Socket.Protocol,
-				process.PID,
-				process.Name,
-				entry.Socket.LocalAddr.Addr(),
-			)
-		}
-	}
-
-	fmt.Fprintln(w, " ")
-
-	fmt.Fprint(w, "DOCKER\n")
-	fmt.Fprintln(w, "NAME\tADDRESS\tPRIVATE PORT\tPUBLIC PORT\tTYPE")
+	fmt.Fprintln(w, "Docker containers: ")
+	fmt.Fprintln(w, "Name\tAddress\tPrivate port\tPublic port\tType")
 
 	for _, container := range containers {
 		for _, name := range container.Names {
@@ -45,6 +41,31 @@ func WriteTable(r io.Writer, entries []model.Entry, containers []docker.Containe
 					port.Type,
 				)
 			}
+		}
+	}
+
+	return w.Flush()
+}
+
+func WriteSystemTable(
+	r io.Writer,
+	entries []model.Entry,
+) error {
+	w := tabwriter.NewWriter(r, 0, 0, 3, ' ', 0)
+
+	fmt.Fprintln(w, "System ports: ")
+	fmt.Fprintln(w, "Port\tProtocol\tPID\tProcess\tAddress")
+
+	for _, entry := range entries {
+		for _, process := range entry.Processes {
+			fmt.Fprintf(
+				w, "%d\t%s\t%d\t%s\t%s\n",
+				entry.Socket.LocalAddr.Port(),
+				entry.Socket.Protocol,
+				process.PID,
+				process.Name,
+				entry.Socket.LocalAddr.Addr(),
+			)
 		}
 	}
 
