@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dysthmia/qports.git/internal/model"
+	"github.com/dysthmia/qports.git/internal/ports/model"
 )
 
 const (

@@ -4,19 +4,26 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/dysthmia/qports.git/internal/docker"
 	"github.com/dysthmia/qports.git/internal/output"
-	"github.com/dysthmia/qports.git/internal/ports"
+	"github.com/dysthmia/qports.git/internal/ports/service"
 )
 
 func main() {
-	entries, err := ports.List()
+	entries, err := service.List()
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 
-	if err := output.WriteJSON(os.Stdout, entries); err != nil {
+	cont, err := docker.GetDockerContainers()
+	if err != nil {
+		fmt.Println(err)
+	}
+
+	if err := output.WriteTable(os.Stdout, entries, cont); err != nil {
 		fmt.Println(err)
 		return
 	}
+
 }

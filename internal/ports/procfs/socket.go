@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dysthmia/qports.git/internal/model"
+	"github.com/dysthmia/qports.git/internal/ports/model"
 )
 
 func decodeIPv4(raw string) (netip.Addr, error) {
