@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"os"
-
 	"github.com/dysthmia/qports.git/internal/output"
 	"github.com/dysthmia/qports.git/internal/ports/service"
 	"github.com/spf13/cobra"
@@ -19,11 +17,14 @@ func PortsDefaultCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := output.WriteSystemTable(os.Stdout, entries); err != nil {
+			jsonOutput, err := cmd.Flags().GetBool("json")
+			if err != nil {
 				return err
 			}
-
-			return nil
+			if jsonOutput {
+				return output.WriteSystemJSON(cmd.OutOrStdout(), entries)
+			}
+			return output.WriteSystemTable(cmd.OutOrStdout(), entries)
 		},
 	}
 }

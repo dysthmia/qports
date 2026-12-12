@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"os"
-
 	"github.com/dysthmia/qports.git/internal/docker"
 	"github.com/dysthmia/qports.git/internal/output"
 	"github.com/spf13/cobra"
@@ -19,10 +17,14 @@ func DockerDefaultCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := output.WriteDockerTable(os.Stdout, containers); err != nil {
+			jsonOutput, err := cmd.Flags().GetBool("json")
+			if err != nil {
 				return err
 			}
-			return nil
+			if jsonOutput {
+				return output.WriteDockerJSON(cmd.OutOrStdout(), containers)
+			}
+			return output.WriteDockerTable(cmd.OutOrStdout(), containers)
 		},
 	}
 }

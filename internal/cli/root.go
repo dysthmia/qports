@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"os"
-
 	"github.com/dysthmia/qports.git/internal/docker"
 	"github.com/dysthmia/qports.git/internal/output"
 	"github.com/dysthmia/qports.git/internal/ports/service"
@@ -33,13 +31,18 @@ func NewRootCommand() *cobra.Command {
 				return err
 			}
 
-			if err := output.WriteTable(os.Stdout, entries, containers); err != nil {
+			jsonOutput, err := cmd.Flags().GetBool("json")
+			if err != nil {
 				return err
 			}
-
-			return nil
+			if jsonOutput {
+				return output.WriteJSON(cmd.OutOrStdout(), entries, containers)
+			}
+			return output.WriteTable(cmd.OutOrStdout(), entries, containers)
 		},
 	}
+
+	cmd.PersistentFlags().Bool("json", false, "Output in JSON format")
 
 	return cmd
 }

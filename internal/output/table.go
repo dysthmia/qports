@@ -26,7 +26,7 @@ func WriteDockerTable(
 ) error {
 	w := tabwriter.NewWriter(r, 0, 0, 3, ' ', 0)
 
-	fmt.Fprintln(w, "Docker containers: ")
+	fmt.Fprintf(w, "Docker containers: (%d active)\n", len(containers))
 	fmt.Fprintln(w, "Name\tAddress\tPrivate port\tPublic port\tType")
 
 	for _, container := range containers {
@@ -53,7 +53,7 @@ func WriteSystemTable(
 ) error {
 	w := tabwriter.NewWriter(r, 0, 0, 3, ' ', 0)
 
-	fmt.Fprintln(w, "System ports: ")
+	fmt.Fprintf(w, "System ports: (%d active)\n", len(entries))
 	fmt.Fprintln(w, "Port\tProtocol\tPID\tProcess\tAddress")
 
 	for _, entry := range entries {
