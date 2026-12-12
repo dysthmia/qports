@@ -3,6 +3,7 @@ package output
 import (
 	"fmt"
 	"io"
+	"net/netip"
 	"text/tabwriter"
 
 	"github.com/dysthmia/qports.git/internal/docker"
@@ -26,7 +27,7 @@ func WriteDockerTable(
 ) error {
 	w := tabwriter.NewWriter(r, 0, 0, 3, ' ', 0)
 
-	fmt.Fprintln(w, "Docker containers: ")
+	fmt.Fprintf(w, "Docker containers: (%d active)\n", len(containers))
 	fmt.Fprintln(w, "Name\tAddress\tPrivate port\tPublic port\tType")
 
 	for _, container := range containers {
@@ -53,11 +54,32 @@ func WriteSystemTable(
 ) error {
 	w := tabwriter.NewWriter(r, 0, 0, 3, ' ', 0)
 
-	fmt.Fprintln(w, "System ports: ")
+	withProcess := 0
+	for _, entry := range entries {
+		if len(entry.Processes) > 0 {
+			withProcess++
+		}
+	}
+
+	fmt.Fprintf(w, "System ports: (%d active, %d with process)\n", len(entries), withProcess)
 	fmt.Fprintln(w, "Port\tProtocol\tPID\tProcess\tAddress")
 
+	type row struct {
+		address  netip.AddrPort
+		protocol string
+		pid      int
+		process  string
+	}
+
+	seen := make(map[row]struct{})
 	for _, entry := range entries {
 		for _, process := range entry.Processes {
+			key := row{entry.Socket.LocalAddr, entry.Socket.Protocol, process.PID, process.Name}
+			if _, exists := seen[key]; exists {
+				continue
+			}
+			seen[key] = struct{}{}
+
 			fmt.Fprintf(
 				w, "%d\t%s\t%d\t%s\t%s\n",
 				entry.Socket.LocalAddr.Port(),
