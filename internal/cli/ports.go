@@ -8,9 +8,10 @@ import (
 
 func PortsDefaultCommand() *cobra.Command {
 	return &cobra.Command{
-		Use:   "sys",
-		Short: "Display only System ports",
-		Args:  cobra.NoArgs,
+		Use:     "system",
+		Aliases: []string{"sys"},
+		Short:   "Display only System ports",
+		Args:    cobra.NoArgs,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entries, err := service.List()

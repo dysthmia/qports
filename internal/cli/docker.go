@@ -8,9 +8,10 @@ import (
 
 func DockerDefaultCommand() *cobra.Command {
 	return &cobra.Command{
-		Use:   "docker",
-		Short: "Display Docker container ports",
-		Args:  cobra.NoArgs,
+		Use:     "docker",
+		Aliases: []string{"d"},
+		Short:   "Display Docker container ports",
+		Args:    cobra.NoArgs,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
 			containers, err := docker.GetDockerContainers()
