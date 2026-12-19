@@ -18,7 +18,7 @@ const (
 func listPIDs() ([]int, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, fmt.Errorf("can't read dir %q : %w")
+		return nil, fmt.Errorf("can't read dir %q : %w", dir, err)
 	}
 
 	res := make([]int, 0)
@@ -193,4 +193,12 @@ func parseStartTime(data string) (uint64, error) {
 	}
 
 	return startTime, nil
+}
+
+func ProcessStartTime(pid int) (uint64, error) {
+	stat, err := readProcessFile(fmt.Sprintf("/proc/%d/stat", pid))
+	if err != nil {
+		return 0, err
+	}
+	return parseStartTime(stat)
 }

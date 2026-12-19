@@ -81,7 +81,7 @@ func parseSockets(r io.Reader, protocol string) ([]model.Socket, error) {
 
 		socket, err := parseSocketLine(line)
 		if err != nil {
-			fmt.Println("can't parse socket at line %d: %w", scanLine, err)
+			fmt.Fprintf(os.Stderr, "can't parse socket at line %d: %v\n", scanLine, err)
 			continue
 		}
 

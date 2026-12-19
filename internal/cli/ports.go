@@ -18,6 +18,10 @@ func PortsDefaultCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			entries, err = filterEntries(cmd, entries)
+			if err != nil {
+				return err
+			}
 			jsonOutput, err := cmd.Flags().GetBool("json")
 			if err != nil {
 				return err
