@@ -13,7 +13,7 @@ func NewRootCommand() *cobra.Command {
 		Short: "Display information about network ports",
 		Long:  "qports is a Linux CLI utility for inspecting network sockets, processes and Docker containers.",
 
-		Version: "0.2.0",
+		Version: "1.0.0",
 
 		Args: cobra.NoArgs,
 
