@@ -19,6 +19,10 @@ const (
 
 type FilterOptions struct {
 	Protocol    ProcessProtocol
+	TCP         bool
+	UDP         bool
+	IPv4        bool
+	IPv6        bool
 	Port        *uint16
 	PID         *int
 	ProcessName string
@@ -83,6 +87,13 @@ func Filter(
 ) []model.Entry {
 	res := make([]model.Entry, 0, len(entries))
 	for _, entry := range entries {
+		protocol := ProcessProtocol(entry.Socket.Protocol)
+		if (opts.TCP || opts.UDP) && !(opts.TCP && (protocol == ProcessProtocolTCP || protocol == ProcessProtocolTCP6) || opts.UDP && (protocol == ProcessProtocolUDP || protocol == ProcessProtocolUDP6)) {
+			continue
+		}
+		if (opts.IPv4 || opts.IPv6) && !(opts.IPv4 && (protocol == ProcessProtocolTCP || protocol == ProcessProtocolUDP) || opts.IPv6 && (protocol == ProcessProtocolTCP6 || protocol == ProcessProtocolUDP6)) {
+			continue
+		}
 		if opts.Protocol != "" && ProcessProtocol(entry.Socket.Protocol) != opts.Protocol {
 			continue
 		}

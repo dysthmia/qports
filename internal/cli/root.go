@@ -7,15 +7,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// TODO : 	--tcp 			v 0.3.0
-// TODO: 	--udp			v 0.3.0
-// TODO: 	--ipv4 [i4]		v 0.4.0
-// TODO: 	--ipv6 [i6]		v 0.4.0
-//
-// TODO : 	--pid			v 0.5.0
-// TODO: 	--process		v 0.6.0
-// TODO: 	--sort			v 0.9.0
-
 func NewRootCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "qports",
@@ -29,6 +20,8 @@ func NewRootCommand() *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 
+		PersistentPreRunE: func(cmd *cobra.Command, args []string) error { _, _, err := options(cmd); return err },
+
 		RunE: func(cmd *cobra.Command, args []string) error {
 			containers, err := docker.GetDockerContainers()
 			if err != nil {
@@ -36,6 +29,15 @@ func NewRootCommand() *cobra.Command {
 			}
 
 			entries, err := service.List()
+			if err != nil {
+				return err
+			}
+
+			entries, err = filterEntries(cmd, entries)
+			if err != nil {
+				return err
+			}
+			containers, err = filterContainers(cmd, containers)
 			if err != nil {
 				return err
 			}
@@ -53,7 +55,17 @@ func NewRootCommand() *cobra.Command {
 		},
 	}
 
+	cmd.AddCommand(InfoCommand(), KillCommand())
+	cmd.PersistentFlags().Int("pid", 0, "Filter system sockets by process PID")
+	cmd.PersistentFlags().String("process", "", "Filter system sockets by exact process name")
 	cmd.PersistentFlags().Bool("json", false, "Output in JSON format")
+	cmd.PersistentFlags().Bool("tcp", false, "Show TCP sockets")
+	cmd.PersistentFlags().Bool("udp", false, "Show UDP sockets")
+	cmd.PersistentFlags().Bool("ipv4", false, "Show IPv4 sockets")
+	cmd.PersistentFlags().Bool("i4", false, "Alias for --ipv4")
+	cmd.PersistentFlags().Bool("ipv6", false, "Show IPv6 sockets")
+	cmd.PersistentFlags().Bool("i6", false, "Alias for --ipv6")
+	cmd.PersistentFlags().String("sort", "", "Sort by port, port-desc, address, or address-desc")
 
 	return cmd
 }

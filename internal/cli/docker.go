@@ -18,6 +18,10 @@ func DockerDefaultCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			containers, err = filterContainers(cmd, containers)
+			if err != nil {
+				return err
+			}
 			jsonOutput, err := cmd.Flags().GetBool("json")
 			if err != nil {
 				return err
